@@ -58,9 +58,23 @@ void build_max_heap(void* arr, size_t size, size_t n, int (*compare)(const void 
         .compare = compare
     };
 
-    for (size_t i = n / 2-1; i > 0; i--) {
+    for (size_t i = n / 2; i-- > 0;) {
         heapify(&heap, i);
     }
+}
 
+// NOTE: claude assisted
+void heap_pop(void* arr, size_t size, size_t* n, int (*compare)(const void *, const void *)) {
+    if (*n == 0) return;
+
+    swap(arr, (char*)arr + (*n - 1) * size, size);
+    (*n)--;
+
+    struct Heap heap = {
+        .arr = arr,
+        .size = size,
+        .n = *n,
+        .compare = compare
+    };
     heapify(&heap, 0);
 }

@@ -3,7 +3,8 @@
 #include <string.h>
 
 
-#define BUFFER_SIZE 100;
+#define BUFFER_SIZE 100
+#define MAX_ID 1000
 
 
 int str_to_int(char* str) {
@@ -12,7 +13,8 @@ int str_to_int(char* str) {
     int res = 0;
     while(1) {
         // printf("str_to_int char:%d\n", str[idx]);
-        if (str[idx] == '\0' || str[idx] == '\n') break;
+        // NOTE: claude assisted
+        if (str[idx] < '0' || str[idx] > '9') break;
         res = str[idx]-'0' + res*10;
         idx++;
     }
@@ -49,7 +51,7 @@ int compare_occur(const void* a, const void* b) {
 int main(int argc, char** argv) {
     // read input
     if (argc != 2) {
-        fprintf(stderr, "invalid input");
+        fprintf(stderr, "invalid input\n");
         return 1;
     }
 
@@ -60,49 +62,42 @@ int main(int argc, char** argv) {
 
     FILE *fd = fopen(argv[1], "r");
     if (fd == NULL){
-        printf("Unable to open file.");
+        printf("Unable to open file.\n");
         return 1;
     }
 
     // int bucket[1000] = {0};
     char line[256];
 
-    struct h_bucket h_bucket_arr[1000];
-    memset(h_bucket_arr, 0, sizeof(struct h_bucket)*1000); 
-
-    printf("populating bucket\n");
+    struct h_bucket h_bucket_arr[MAX_ID];
+    memset(h_bucket_arr, 0, sizeof(h_bucket_arr));
 
     while (fgets(line, sizeof(line), fd)) {
         // bucket[str_to_int(line)] += 1;
+        if (line[0] < '0' || line[0] > '9') continue;  // skip blank/invalid lines
         int idx = str_to_int(line);
+        if (idx < 0 || idx >= MAX_ID) {
+            fprintf(stderr, "ID out of range: %d\n", idx);
+            return 1;
+        }
         h_bucket_arr[idx].idx = idx;
         h_bucket_arr[idx].occurance++;
     }
     fclose(fd);
 
-    printf("bucket populated, heapifying\n");
+    build_max_heap(h_bucket_arr, sizeof(struct h_bucket), MAX_ID, &compare_occur);
 
-    printf("bucket: ");
-
-    for(int i=0;i<1000;i++) {
-        printf("%d ", h_bucket_arr[i].idx);
-    }
-    printf("\n");
-
-
-    // itr through bucket
-    build_max_heap(h_bucket_arr, sizeof(struct h_bucket), 1000, &compare_occur);
-
-    printf("\n\nbucket(heaped): ");
-
-    for(int i=0;i<1000;i++) {
-        printf("(%d %d)", h_bucket_arr[i].idx, h_bucket_arr[i].occurance);
+    // a heap only guarantees arr[0] is the max; arr[1], arr[2] are NOT the 2nd/3rd largest.
+    // pop the max three times; each popped element lands at the end of the array.
+    size_t n = MAX_ID;
+    long long product = 1;
+    for (int k = 0; k < 3; k++) {
+        heap_pop(h_bucket_arr, sizeof(struct h_bucket), &n, &compare_occur);
+        printf("#%d: id=%d count=%d\n", k + 1, h_bucket_arr[n].idx, h_bucket_arr[n].occurance);
+        product *= h_bucket_arr[n].idx;
     }
 
-    printf("\n");
-
-    // (421 7)(766 5)(832 6)
-    // 421*766*832
+    printf("%lld\n", product);
 
     return 0;
 }
