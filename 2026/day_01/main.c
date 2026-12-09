@@ -6,30 +6,17 @@
 #define BUFFER_SIZE 100
 #define MAX_ID 1000
 
-
 int str_to_int(char* str) {
-    // printf("str_to_int %s\n", str);
     int idx = 0;
     int res = 0;
     while(1) {
-        // printf("str_to_int char:%d\n", str[idx]);
         // NOTE: claude assisted
         if (str[idx] < '0' || str[idx] > '9') break;
         res = str[idx]-'0' + res*10;
         idx++;
     }
-    // printf("str_to_int result:%d\n\n", res);
-
     return res;
 }
-
-int compare_int(const void* a, const void* b) {
-    // printf("comparing %d %d\n\n", *(int*)a, *(int*)b);
-    if (*(int*)a > *(int*)b) return 1;
-    if (*(int*)a < *(int*)b) return -1;
-    return 0;
-}
-
 
 struct h_bucket {
     int idx;
@@ -55,21 +42,15 @@ int main(int argc, char** argv) {
         return 1;
     }
 
-    // int fd = open(argv[1], "r");
-    // if (fd == -1) {
-    //     return 1;
-    // }
-
     FILE *fd = fopen(argv[1], "r");
     if (fd == NULL){
         printf("Unable to open file.\n");
         return 1;
     }
 
-    // int bucket[1000] = {0};
     char line[256];
-
     struct h_bucket h_bucket_arr[MAX_ID];
+
     memset(h_bucket_arr, 0, sizeof(h_bucket_arr));
 
     while (fgets(line, sizeof(line), fd)) {
