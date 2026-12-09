@@ -1,5 +1,5 @@
 // #include <stdio.h>
-#include "heap.h"
+#include "../heap/heap.h"
 #include <string.h>
 
 
@@ -66,7 +66,7 @@ int main(int argc, char** argv) {
     }
     fclose(fd);
 
-    build_max_heap(h_bucket_arr, sizeof(struct h_bucket), MAX_ID, &compare_occur);
+    build_heap(h_bucket_arr, sizeof(struct h_bucket), MAX_ID, &compare_occur);
 
     // a heap only guarantees arr[0] is the max; arr[1], arr[2] are NOT the 2nd/3rd largest.
     // pop the max three times; each popped element lands at the end of the array.

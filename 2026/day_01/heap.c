@@ -50,7 +50,7 @@ void heapify(struct Heap* heap, size_t idx) {
 }
 
 // wrapper function that calls max-heapify
-void build_max_heap(void* arr, size_t size, size_t n, int (*compare)(const void *, const void *)) {
+void build_heap(void* arr, size_t size, size_t n, int (*compare)(const void *, const void *)) {
     struct Heap heap = {
         .arr = arr,
         .size = size,
