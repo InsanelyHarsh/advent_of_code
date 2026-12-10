@@ -5,8 +5,11 @@
 
 #define HASHMAP_SIZE 10
 
-// storing key,val pair 
-// key & val will be void - ask for size & comparator to compare key
+// Each entry is stored as one malloc'd blob: [key bytes][padding][val bytes].
+// The value starts at val_offset (key_size rounded up to max_align_t) so the
+// pointer returned by get() is safely aligned for any value type.
+// Keys are hashed and copied by raw bytes, so they must be plain value types
+// (ints, structs without padding, etc.) — not pointers to data like char* strings.
 
 struct hash_map new_map(size_t key_size, size_t val_size, int (*comparator) (const void* a, const void* b)) {
     return (struct hash_map) {
@@ -14,16 +17,25 @@ struct hash_map new_map(size_t key_size, size_t val_size, int (*comparator) (con
         // each bucket is an embedded head node (not a pointer), so size by the struct.
         // calloc zeroes them: head->next = NULL, head->val = NULL.
         .bucket = calloc(HASHMAP_SIZE, sizeof(struct linked_list)),
+        .key_comparator = comparator,
+        .key_size = key_size,
+        .val_size = val_size,
+        .val_offset = (key_size + _Alignof(max_align_t) - 1) / _Alignof(max_align_t) * _Alignof(max_align_t),
     };
 }
 
-// cast to unsigned so negative keys don't produce a negative index
+// FNV-1a over the key's bytes
 static size_t bucket_index(const struct hash_map* map, const void* key) {
-    return (unsigned int)*(const int*)key % map->bucket_len;
+    const unsigned char* p = key;
+    size_t h = 14695981039346656037u;
+    for (size_t i = 0; i < map->key_size; i++) {
+        h ^= p[i];
+        h *= 1099511628211u;
+    }
+    return h % map->bucket_len;
 }
 
-// TODO: currently implemented for int
-// node->val points to a malloc'd int[2]: {key, value}
+// returns a pointer to the stored value (inside the map), or NULL if key is absent
 void* get(struct hash_map* map, const void* key) {
     if (map == NULL || map->bucket == NULL) return NULL;
 
@@ -31,9 +43,9 @@ void* get(struct hash_map* map, const void* key) {
 
     // head is a sentinel; entries start at head->next
     for (struct linked_list* node = head->next; node != NULL; node = node->next) {
-        int* arr = node->val;
-        if (arr[0] == *(const int*)key) {
-            return arr + 1;
+        // key sits at the start of the blob, so node->val can be compared directly
+        if (map->key_comparator(node->val, key) == 0) {
+            return (char*)node->val + map->val_offset;
         }
     }
 
@@ -47,20 +59,34 @@ void store(struct hash_map* map, const void* key, const void* val) {
 
     // walk the whole chain: update in place if key exists, else stop at the tail
     for (struct linked_list* node = prev->next; node != NULL; node = node->next) {
-        int* arr = node->val;
-        if (arr[0] == *(const int*)key) {
-            arr[1] = *(const int*)val;
-            return; // updated, don't append a duplicate
+        if (map->key_comparator(node->val, key) == 0) {
+            memcpy((char*)node->val + map->val_offset, val, map->val_size);
+            return;
         }
         prev = node;
     }
 
-    // key not found: append a new node at the tail (chain is preserved)
-    int* arr = malloc(sizeof(int) * 2);
-    if (arr == NULL) return;
-    arr[0] = *(const int*)key;
-    arr[1] = *(const int*)val;
+    void* kv = malloc(map->val_offset + map->val_size);
+    if (kv == NULL) return;
+    memcpy(kv, key, map->key_size);
+    memcpy((char*)kv + map->val_offset, val, map->val_size);
 
-    prev->next = new_node(arr);
-    if (prev->next == NULL) free(arr);
+    prev->next = new_node(kv);
+    if (prev->next == NULL) free(kv);
+}
+
+void free_map(struct hash_map* map) {
+    if (map == NULL || map->bucket == NULL) return;
+
+    for (size_t i = 0; i < map->bucket_len; i++) {
+        struct linked_list* node = map->bucket[i].next;
+        while (node != NULL) {
+            struct linked_list* next = node->next;
+            free(node->val);
+            free(node);
+            node = next;
+        }
+    }
+    free(map->bucket);
+    map->bucket = NULL;
 }
