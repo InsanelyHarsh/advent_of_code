@@ -1,8 +1,6 @@
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-typedef int (*comparator) (const void*, const void*);
+#include "sort.h"
 
 void sort(void* arr, size_t size, comparator compar, int l, int m, int r) {
 
@@ -10,7 +8,7 @@ void sort(void* arr, size_t size, comparator compar, int l, int m, int r) {
     if (temp == NULL) return;
     int k = 0; //temp idx
 
-    int i = 0; //0..m
+    int i = l; //l..m
     int j = m+1; //m..r
     while(i<=m && j<=r) {
         int c = compar((char*)arr+size*i, (char*)arr+size*j);
@@ -49,13 +47,14 @@ void sort(void* arr, size_t size, comparator compar, int l, int m, int r) {
     }
 
     // copy temp to arr
-    memcpy(arr, temp, size*k);
+    memcpy((char*)arr+size*l, temp, size*k);
+    free(temp);
 }
 
 void merge(void* arr, size_t size, comparator compar, int l, int r) {
     if (l >= r) return;
 
-    int m = (r+l)/2;
+    int m =  l + (r-l)/2;
 
     merge(arr, size, compar, l, m);
     merge(arr, size, compar, m+1, r);
@@ -64,29 +63,8 @@ void merge(void* arr, size_t size, comparator compar, int l, int r) {
     sort(arr, size, compar, l, m, r);
 }
 
-void msort(void* base, size_t nmemb, size_t size, comparator compar) {
+void merge_sort(void* base, size_t nmemb, size_t size, comparator compar) {
+    if (base == NULL || nmemb == 0 || size == 0) return;
+
     merge(base, size, compar, 0, nmemb-1);
-}
-
-int int_com(const void* a, const void* b) {
-    if (*(int*)a == *(int*)b) {
-        return 0;
-    }
-
-    if (*(int*)a < *(int*)b) return -1;
-
-    return 1;
-}
-
-int main() {
-    int arr[6] = {3, 1, 5, 10, 2, 4};
-
-    msort(arr, 6, sizeof(int), &int_com);
-
-    for(int i=0;i<6;i++) {
-        printf("%d ", arr[i]);
-    }
-    printf("\n");
-
-    return 0;
 }
