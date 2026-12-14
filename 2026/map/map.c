@@ -39,7 +39,9 @@ static size_t bucket_index(const struct hash_map* map, const void* key) {
 void* get(struct hash_map* map, const void* key) {
     if (map == NULL || map->bucket == NULL) return NULL;
 
-    struct linked_list* head = &map->bucket[bucket_index(map, key)];
+    size_t hash_idx = bucket_index(map, key);
+    struct linked_list* head = &map->bucket[hash_idx];
+    // printf("hash: %ld\n", hash_idx);
 
     // head is a sentinel; entries start at head->next
     for (struct linked_list* node = head->next; node != NULL; node = node->next) {
@@ -49,6 +51,7 @@ void* get(struct hash_map* map, const void* key) {
         }
     }
 
+    // printf("not found\n");
     return NULL;
 }
 

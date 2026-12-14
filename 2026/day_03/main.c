@@ -6,6 +6,8 @@
 #include "../map/map.h"
 
 
+#define MIN(a, b) (((a) < (b)) ? (a) : (b))
+
 /*
 a   b
 
@@ -30,8 +32,24 @@ open vs fopen
 */
 
 
-int comparator(const void* a, const void* b) {
-    return 1;
+int key_compar(const void* a, const void* b) {
+    int* _a = (int*)a;
+    int* _b = (int*)b;
+
+
+    if(_a[0] == _b[0] && _a[1] == _b[1]) {
+        // printf("a: (%d %d)  b: (%d %d)\n", _a[0], _a[1], _b[0], _b[1]);
+        return 0;
+    }
+
+    return -1;
+}
+
+// true if (r, c) is stored in the map and holds a tree
+static int is_tree(struct hash_map* map, int r, int c) {
+    int key[2] = {r, c};
+    char* v = get(map, key);
+    return v != NULL && *v == '#';
 }
 
 int main(int argc, char** argv) {
@@ -54,7 +72,7 @@ int main(int argc, char** argv) {
     int curr_idx=0;
 
     while(1) {
-        size_t r = read(fd, buffer, buffer_size);
+        ssize_t r = read(fd, buffer, buffer_size);
         if (r == -1) {
             perror("read");
             return -1;
@@ -62,9 +80,9 @@ int main(int argc, char** argv) {
         if (r == 0) {break;}
 
         // populate curr_line until \n -> dump into grid
-        for(size_t i=0;i<r;i++) {
+        for(ssize_t i=0;i<r;i++) {
             if (((char*)buffer)[i] == '\n') { // copy into grid;
-                // TODO: incr the grid capacity!
+                curr_line[curr_idx] = '\0'; // terminate before strlen/strcpy
                 if (row >= grid_capacity) {
                     char** new_ptr = realloc(grid, sizeof(char*)*grid_capacity*2);
                     if (new_ptr == NULL) {
@@ -88,8 +106,28 @@ int main(int argc, char** argv) {
             curr_line[curr_idx++] = ((char*)buffer)[i];
         }
     }
+    close(fd);
 
-    struct hash_map map = new_map(sizeof(int)*2, sizeof(int), &comparator);
+    // last line without a trailing '\n'
+    if (curr_idx > 0) {
+        curr_line[curr_idx] = '\0';
+        if (row >= grid_capacity) {
+            char** new_ptr = realloc(grid, sizeof(char*)*(grid_capacity+1));
+            if (new_ptr == NULL) {
+                perror("invalid malloc");
+                return 1;
+            }
+            grid = new_ptr;
+            grid_capacity++;
+        }
+        col = strlen(curr_line);
+        grid[row] = malloc(col + 1);
+        strcpy(grid[row], curr_line);
+        row++;
+    }
+
+    // value is a single grid cell (char), not an int
+    struct hash_map map = new_map(sizeof(int)*2, sizeof(char), &key_compar);
     printf("row: %d col: %d\n", row, col);
 
     for(int r=0;r<row;r++) {
@@ -99,5 +137,29 @@ int main(int argc, char** argv) {
         }
     }
 
+    // top-left (r, c), side s: corners (r, c+s), (r+s, c), (r+s, c+s)
+    int res = 0;
+    for(int r=0;r<row;r++) {
+        for(int c=0;c<col;c++) {
+            if (!is_tree(&map, r, c)) continue;
 
+            int max_side = MIN(row-1-r, col-1-c);
+            for(int s=1;s<=max_side;s++) {
+                if (is_tree(&map, r, c+s) &&
+                    is_tree(&map, r+s, c) &&
+                    is_tree(&map, r+s, c+s)) {
+                    res++;
+                }
+            }
+        }
+    }
+
+    printf("result: %d\n", res);
+
+    free_map(&map);
+    for(int r=0;r<row;r++) free(grid[r]);
+    free(grid);
+    free(curr_line);
+    free(buffer);
+    return 0;
 }
