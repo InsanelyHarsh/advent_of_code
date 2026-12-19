@@ -1,0 +1,4 @@
+
+/*
+find longest repeating seq
+*/

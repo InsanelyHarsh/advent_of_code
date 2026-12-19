@@ -73,25 +73,16 @@ char *strsep(char **stringp, const char *delim) {
 }
 
 //Calculate the length of the starting segment in the string s that consists entirely of bytes in accept.
+//TODO: llm assisted fix
 size_t strspn(const char *s, const char *accept) {
-    size_t res=0;
-    size_t n = strlen(s);
+    size_t i = 0;
 
-    //TODO: brute approach, use string matching algo
-    for(int i=0;i<n;i++) {
-        if (s[i] != accept[0]) continue;
-
-        int a=i;
-        int b=0;
-        while(a<n && (s[a] == accept[b])) {
-            a++;
-            b++;
-        }
-
-        return a-i;
+    // s[i] != '\0' guard: strchr also matches the terminator
+    while (s[i] != '\0' && strchr(accept, s[i]) != NULL) {
+        i++;
     }
 
-    return res;
+    return i;
 }
 
 
@@ -118,6 +109,12 @@ int strcmp(const char *s1, const char *s2) {
         else return -1;
     }
 
+    //TODO: llm assisted fix
+    // one (or both) strings ended: compare the terminator against the other char
+    unsigned char c1 = (unsigned char)s1[i];
+    unsigned char c2 = (unsigned char)s2[j];
+    if (c1 > c2) return 1;
+    if (c1 < c2) return -1;
     return 0;
 }
 

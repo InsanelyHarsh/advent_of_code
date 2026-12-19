@@ -33,4 +33,14 @@ int main() {
     strchr_res = strchr(src, (int)' ');
     assert(*strchr_res == (int)(' '));
 
+    assert(strspn("Harsh", "Harsh") == 5);
+    assert(strspn("Harsh", "") == 0);
+    assert(strspn("Harsh", "Ha") == 2);
+    assert(strspn("Harsh", "H") == 1);
+    assert(strspn("Harsh", "h") == 0);
+    assert(strspn("Harsh", "ah") == 0);
+    assert(strspn("", "foo") == 0);
+    assert(strspn("", "") == 0);
+    assert(strspn("aabaa", "aaaa") == 2);
+
 }
