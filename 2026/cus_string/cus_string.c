@@ -5,13 +5,6 @@
 char *strcpy(char *dest, const char *src) {
     char *original = dest;
 
-    // int i=0;
-    // for(;src[i]!='\0';i++) {
-    //     // dest[i] = src[i]; 
-    //     *(dest+i) = *(src+i);
-    // }
-    // dest[i]='\0';
-
     while ((*dest++ = *src++) != '\0');
 
     return original;
@@ -47,9 +40,11 @@ char *strchr(const char *s, int c) {
     int n = strlen(s);
     for(int i=0;i<n;i++) {
         if(s[i] == c) {
-            return s+i;
+            return (char*)(s+i);
         }
     }
+
+    if (s[n] == c) return (char*)(s+n);
 
     return NULL;
 }
@@ -79,7 +74,24 @@ char *strsep(char **stringp, const char *delim) {
 
 //Calculate the length of the starting segment in the string s that consists entirely of bytes in accept.
 size_t strspn(const char *s, const char *accept) {
+    size_t res=0;
+    size_t n = strlen(s);
 
+    //TODO: brute approach, use string matching algo
+    for(int i=0;i<n;i++) {
+        if (s[i] != accept[0]) continue;
+
+        int a=i;
+        int b=0;
+        while(a<n && (s[a] == accept[b])) {
+            a++;
+            b++;
+        }
+
+        return a-i;
+    }
+
+    return res;
 }
 
 
@@ -206,17 +218,17 @@ void rabin_karp(char* str, const char* match) {
     printf("not found match\n");
 }
 
-int main() {
-    // rabin_karp("Harsh", "ars");
-    char* buff = malloc(sizeof(char)*4);
-    char* src = "Harsh";
+// int main() {
+//     // rabin_karp("Harsh", "ars");
+//     char* buff = malloc(sizeof(char)*4);
+//     char* src = "Harsh";
 
-    buff = strcpy(buff, src);
-    printf("buff: %s\n", buff);
+//     buff = strcpy(buff, src);
+//     printf("buff: %s\n", buff);
 
-    free(buff);
-    return 0;
-}
+//     free(buff);
+//     return 0;
+// }
 
 // char* base_str;
 // int ptr = 0;

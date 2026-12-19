@@ -9,8 +9,8 @@ char *stpcpy(char *dest, const char *src);
 char *strcat(char *dest, const char *src);
 //Append the string src to the string dest, returning a pointer dest.
 
-char *strchr(const char *s, int c);
 //Return a pointer to the first occurrence of the character c in the string s.
+char *strchr(const char *s, int c);
 
 // int strcmp(const char *s1, const char *s2);
 //Compare the strings s1 with s2.
